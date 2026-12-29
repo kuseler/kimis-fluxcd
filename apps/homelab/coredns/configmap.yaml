@@ -28,8 +28,8 @@ data:
         # Route Fritz!Box domains STRICTLY to your router to avoid NXDOMAIN leaks
         forward fritz.box 192.168.1.1
         
-        # Route all other queries to upstream DNS (Router + Google)
-        forward . 192.168.1.1 8.8.8.8 2001:4860:4860::8888 {
+        # Route all other queries to AdGuard DNS (blocks ads & trackers)
+        forward . 94.140.14.14 94.140.15.15 2a10:50c0::ad1:ff 2a10:50c0::ad2:ff {
             max_concurrent 1000
         }
     }
