@@ -48,7 +48,7 @@ When accessing services from inside the Homelab network, traffic does not go thr
 Homelab DNS is handled by a custom CoreDNS deployment (`apps/homelab/coredns/`):
 *   **Local Ingress Interception**: Queries matching `.*\.?homelab\.home` or `.*\.?homelab\.fritz\.box` are rewritten to `traefik-ingress.home` and statically resolved to `192.168.1.80` (Homelab Traefik LB IP).
 *   **LAN Translation**: Any other `*.home` query (e.g., `nas.home`) is rewritten to `{1}.fritz.box` and resolved by the Fritz!Box.
-*   **Upstream Forwarding**: Unresolved queries are forwarded to `192.168.1.1` (Fritz!Box), then Google DNS (`8.8.8.8`, `2001:4860:4860::8888`).
+*   **Upstream Forwarding**: `fritz.box` queries are routed strictly to `192.168.1.1` (Fritz!Box); all other unresolved queries are forwarded to `192.168.1.1` (Fritz!Box) and AdGuard Public DNS (`94.140.14.14`, `94.140.15.15`, `2a10:50c0::ad1:ff`, `2a10:50c0::ad2:ff`) for ad and tracker blocking.
 
 ---
 
