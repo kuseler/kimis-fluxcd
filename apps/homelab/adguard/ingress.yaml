@@ -1,0 +1,34 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: adguard
+  namespace: adguard
+  annotations:
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/name: "AdGuard Home"
+    gethomepage.dev/description: "Network DNS & Ad Blocker"
+    gethomepage.dev/group: "Infrastructure"
+    gethomepage.dev/icon: "adguard-home.png"
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: adguard.homelab.home
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: adguard-web
+                port:
+                  number: 3000
+    - host: adguard.homelab.fritz.box
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: adguard-web
+                port:
+                  number: 3000

@@ -29,3 +29,6 @@ kubectl -n tailscale rollout restart deploy/tailscale-subnet-router
 
 ### 4. Connect Your Devices
 Install the Tailscale app on your phone/laptop and sign in with the same Tailscale account. You can now reach `192.168.1.0/24` directly over Tailscale.
+
+### 5. Enable Network-Wide Adblocking Over Tailscale (Optional)
+To route DNS queries from Tailscale devices through Homelab AdGuard Home (`192.168.1.80`), add `192.168.1.80` as a Global Nameserver with **Override DNS servers** enabled in the Tailscale Admin Console. See [adguard.md](./adguard.md#tailscale) for details.

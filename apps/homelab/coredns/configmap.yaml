@@ -5,6 +5,7 @@ metadata:
   namespace: coredns
 data:
   Corefile: |
+    # Runs internally as a ClusterIP upstream behind AdGuard Home for *.home / *.fritz.box rewrites.
     .:53 {
         bind 0.0.0.0 ::
         errors
