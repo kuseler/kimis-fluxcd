@@ -19,4 +19,4 @@ spec:
     port: 53
     protocol: TCP
     targetPort: 53
-  type: LoadBalancer
+  type: ClusterIP

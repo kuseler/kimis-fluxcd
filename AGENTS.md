@@ -80,3 +80,10 @@ Agents are explicitly authorized and expected to keep this repository self-docum
   * Mount individual configuration files (`kubernetes.yaml`, `settings.yaml`, `widgets.yaml`, `services.yaml`) via `subPath` so `/app/config/logs` remains writable on the container filesystem.
 * **Tailscale `containerboot` in Kubernetes**:
   * `tailscale/tailscale` defaults `TS_KUBE_SECRET` to `"tailscale"` when running inside Kubernetes, requiring Secret RBAC (`get`/`update`) even if `TS_STATE_DIR` is mounted on a PVC. Set `TS_KUBE_SECRET: ""` when persisting state to a PVC via `TS_STATE_DIR`.
+* **AdGuard Home Seed Config, Dual-Stack & RWO PVCs**:
+  * Use `strategy: { type: Recreate }` on deployments mounting `ReadWriteOnce` PVCs (`adguard-conf`, `adguard-work`) so rolling updates don't stall on multi-attach.
+  * Seed `/opt/adguardhome/conf/AdGuardHome.yaml` from a ConfigMap via an `initContainer` only when missing, so edits made in the Web UI persist; resolve `coredns.coredns.svc.cluster.local` to an IPv4 address for the `[/home/fritz.box/]<ip>:53` upstream rule (AdGuard Home expects IP addresses for plain DNS upstreams) and update that IP in-place on restarts.
+  * In `AdGuardHome.yaml`, set `bind_hosts: ["0.0.0.0"]` only — on Linux this opens a dual-stack `[::]:53` socket; adding `"::"` causes a double-bind failure.
+* **Flux `wait: true` + `prune: true` Port-53 ServiceLB Handoff**:
+  * When migrating K3s ServiceLB hostPort 53 between services in `apps/homelab/` (`clusters/homelab/apps.yaml` has `wait: true` and `prune: true`), switch the old service to `type: ClusterIP` in-place rather than deleting its directory so hostPort 53 is released during the apply phase before Flux waits for the new `LoadBalancer` service.
+

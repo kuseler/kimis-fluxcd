@@ -1,0 +1,75 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: adguard-seed-config
+  namespace: adguard
+data:
+  AdGuardHome.yaml: |
+    http:
+      address: 0.0.0.0:3000
+      session_ttl: 720h
+    users: []
+    auth_attempts: 5
+    block_auth_min: 15
+    theme: auto
+    dns:
+      # Binding 0.0.0.0 opens a dual-stack [::]:53 socket on Linux; adding "::" would double-bind.
+      bind_hosts:
+        - 0.0.0.0
+      port: 53
+      serve_plain_dns: true
+      upstream_dns:
+        - '[/home/fritz.box/]__COREDNS_IP__:53'
+        - https://dns.quad9.net/dns-query
+        - https://cloudflare-dns.com/dns-query
+      upstream_mode: load_balance
+      bootstrap_dns:
+        - 9.9.9.9
+        - 1.1.1.1
+        - 2620:fe::fe
+        - 2606:4700:4700::1111
+      fallback_dns:
+        - 9.9.9.9
+        - 1.1.1.1
+      use_private_ptr_resolvers: true
+      local_ptr_upstreams:
+        - 192.168.1.1
+      ratelimit: 0
+      cache_enabled: true
+      cache_size: 4194304
+      cache_optimistic: true
+      enable_dnssec: true
+      refuse_any: true
+    tls:
+      enabled: false
+    querylog:
+      enabled: true
+      file_enabled: true
+      interval: 168h
+      size_memory: 1000
+    statistics:
+      enabled: true
+      interval: 168h
+    filters:
+      - enabled: true
+        url: https://adguardteam.github.io/HostlistsRegistry/assets/filter_1.txt
+        name: AdGuard DNS filter
+        id: 1
+      - enabled: false
+        url: https://adguardteam.github.io/HostlistsRegistry/assets/filter_2.txt
+        name: AdAway Default Blocklist
+        id: 2
+    whitelist_filters: []
+    user_rules: []
+    filtering:
+      protection_enabled: true
+      blocking_mode: default
+      blocked_response_ttl: 10
+      filtering_enabled: true
+      filters_update_interval: 24
+      rewrites_enabled: true
+      parental_enabled: false
+      safebrowsing_enabled: false
+    dhcp:
+      enabled: false
+    schema_version: 35

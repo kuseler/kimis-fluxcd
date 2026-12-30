@@ -43,12 +43,16 @@ When accessing services from inside the Homelab network, traffic does not go thr
 
 ---
 
-## 4. Local DNS Resolution (CoreDNS)
+## 4. Local DNS Resolution (AdGuard Home + CoreDNS)
 
-Homelab DNS is handled by a custom CoreDNS deployment (`apps/homelab/coredns/`):
-*   **Local Ingress Interception**: Queries matching `.*\.?homelab\.home` or `.*\.?homelab\.fritz\.box` are rewritten to `traefik-ingress.home` and statically resolved to `192.168.1.80` (Homelab Traefik LB IP).
-*   **LAN Translation**: Any other `*.home` query (e.g., `nas.home`) is rewritten to `{1}.fritz.box` and resolved by the Fritz!Box.
-*   **Upstream Forwarding**: Unresolved queries are forwarded to `192.168.1.1` (Fritz!Box), then Google DNS (`8.8.8.8`, `2001:4860:4860::8888`).
+Homelab DNS is served by **AdGuard Home** (`apps/homelab/adguard/`) on `192.168.1.80:53` (UDP/TCP) with `externalTrafficPolicy: Local` so per-client IPs are preserved. It forwards local domains to an internal **CoreDNS** `ClusterIP` service (`apps/homelab/coredns/`):
+*   **Ad & Tracker Blocking**: AdGuard Home filters queries using configured blocklists and resolves external lookups over DoH (`dns.quad9.net`, `cloudflare-dns.com`).
+*   **Local Domain Forwarding**: Queries for `*.home` and `*.fritz.box` are forwarded to `coredns.coredns.svc.cluster.local:53` (resolved to its IPv4 ClusterIP by AdGuard's `init-config` container).
+*   **Local Ingress Interception (CoreDNS)**: Queries matching `.*\.?homelab\.home` or `.*\.?homelab\.fritz\.box` are rewritten to `traefik-ingress.home` and statically resolved to `192.168.1.80` (Homelab Traefik LB IP).
+*   **LAN Translation (CoreDNS)**: Any other `*.home` query (e.g., `nas.home`) is rewritten to `{1}.fritz.box` and resolved by the Fritz!Box (`192.168.1.1`).
+*   **Local rDNS**: AdGuard Home sends private reverse DNS (`PTR`) lookups directly to `192.168.1.1` so client names from the Fritz!Box appear in the dashboard.
+
+See [adguard.md](./adguard.md) for setup, Fritz!Box IPv4/IPv6 DNS settings, and Tailscale DNS configuration.
 
 ---
 

@@ -1,0 +1,116 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: adguard
+  namespace: adguard
+  labels:
+    app: adguard
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: adguard
+  template:
+    metadata:
+      labels:
+        app: adguard
+    spec:
+      initContainers:
+        - name: init-config
+          image: busybox:1.37.0
+          command:
+            - sh
+            - -c
+            - |
+              set -eu
+              CONF="/opt/adguardhome/conf/AdGuardHome.yaml"
+              COREDNS_IP=""
+              i=0
+              while [ "$i" -lt 30 ]; do
+                COREDNS_IP="$(nslookup coredns.coredns.svc.cluster.local 2>/dev/null | awk '/^Name:/{found=1} found && /^Address/{for(i=2;i<=NF;i++) if($i ~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/){print $i; exit}}' || true)"
+                if [ -n "$COREDNS_IP" ]; then
+                  break
+                fi
+                i=$((i + 1))
+                sleep 2
+              done
+              if [ -z "$COREDNS_IP" ]; then
+                echo "ERROR: failed to resolve coredns.coredns.svc.cluster.local after 30 attempts" >&2
+                exit 1
+              fi
+              if [ ! -f "$CONF" ]; then
+                echo "Seeding $CONF with CoreDNS upstream $COREDNS_IP:53"
+                sed "s/__COREDNS_IP__/${COREDNS_IP}/g" /seed/AdGuardHome.yaml > "$CONF"
+              else
+                echo "Updating CoreDNS upstream in $CONF to $COREDNS_IP:53"
+                sed -i -E "s|(\[/home/fritz\.box/\])[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+:53|\1${COREDNS_IP}:53|g" "$CONF"
+              fi
+          volumeMounts:
+            - name: conf
+              mountPath: /opt/adguardhome/conf
+            - name: seed-config
+              mountPath: /seed
+              readOnly: true
+      containers:
+        - name: adguard
+          image: adguard/adguardhome:v1.0.3
+          args:
+            - "--no-check-update"
+            - "-c"
+            - "/opt/adguardhome/conf/AdGuardHome.yaml"
+            - "-w"
+            - "/opt/adguardhome/work"
+          env:
+            - name: TZ
+              value: Europe/Berlin
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+              add:
+                - NET_BIND_SERVICE
+          ports:
+            - name: dns-udp
+              containerPort: 53
+              protocol: UDP
+            - name: dns-tcp
+              containerPort: 53
+              protocol: TCP
+            - name: http
+              containerPort: 3000
+              protocol: TCP
+          readinessProbe:
+            tcpSocket:
+              port: dns-tcp
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: dns-tcp
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - name: conf
+              mountPath: /opt/adguardhome/conf
+            - name: work
+              mountPath: /opt/adguardhome/work
+      volumes:
+        - name: conf
+          persistentVolumeClaim:
+            claimName: adguard-conf
+        - name: work
+          persistentVolumeClaim:
+            claimName: adguard-work
+        - name: seed-config
+          configMap:
+            name: adguard-seed-config
